@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In — Jan Seva &amp; Public Complaint Portal{% endblock %}
+
+{% block content %}
+<section class="hero" style="padding-bottom: 18px;">
+  <h1>Jan Seva &amp; Civic Grievance Portal</h1>
+  <p>Sign in or register to file complaints, access official citizen services, manage department actions, or administer assignments.</p>
+</section>
+
+<div class="card login-shell fade-up" style="max-width: 590px; margin: 0 auto;">
+  <!-- 3-Role Segmented Switcher -->
+  <div class="role-tabs" role="tablist" aria-label="Select login role">
+    <button type="button" class="role-tab {% if active_tab == 'citizen' %}active{% endif %}" data-role="citizen" role="tab">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+        <circle cx="12" cy="7" r="4"/>
+      </svg>
+      <span>Citizen</span>
+    </button>
+    <button type="button" class="role-tab {% if active_tab == 'department' %}active{% endif %}" data-role="department" role="tab">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 21h18"/>
+        <path d="M5 21V7l7-4 7 4v14"/>
+        <path d="M9 21v-6h6v6"/>
+      </svg>
+      <span>Department Office</span>
+    </button>
+    <button type="button" class="role-tab {% if active_tab == 'admin' %}active{% endif %}" data-role="admin" role="tab">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      <span>Admin</span>
+    </button>
+  </div>
+
+  <!-- Panel 1: Citizen Register / Login -->
+  <form id="citizen-login-form" class="role-panel {% if active_tab != 'citizen' %}hidden{% endif %}" data-panel="citizen">
+    <div style="margin-bottom: 18px;">
+      <h3>Citizen Registration &amp; Login</h3>
+      <p style="font-size: 0.9rem; color: var(--color-muted); margin-top: 4px;">Enter your name and 10-digit mobile number to access complaints and Jan Seva services.</p>
+    </div>
+
+    <div class="form-group">
+      <label for="citizen-name">Full Name</label>
+      <input type="text" id="citizen-name" placeholder="Enter your full name" autocomplete="name" required>
+    </div>
+
+    <div class="form-group">
+      <label for="citizen-mobile">Mobile Number</label>
+      <input type="text" id="citizen-mobile" placeholder="Enter 10-digit mobile number" maxlength="10" inputmode="numeric" autocomplete="tel" required>
+    </div>
+
+    <div id="citizen-error" class="form-error hidden"></div>
+    <button type="submit" class="btn btn-primary btn-block">Continue as Citizen</button>
+  </form>
+
+  <!-- Panel 2: Unified Department Login with Area Selector -->
+  <form id="department-login-form" class="role-panel {% if active_tab != 'department' %}hidden{% endif %}" data-panel="department">
+    <div style="margin-bottom: 16px;">
+      <h3>Department Login (Uniform Access)</h3>
+      <p style="font-size: 0.9rem; color: var(--color-muted); margin-top: 4px;">Every department uses the same login &amp; shared passcode (<code>dept123</code>). Select your department and area in Durg - Bhilai, Raipur, or Bilaspur.</p>
+    </div>
+
+    <div class="form-group">
+      <label for="dept-select">Select Department</label>
+      <select id="dept-select" required>
+        {% for d in departments %}
+        <option value="{{ d }}">{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px;" class="dept-area-grid">
+      <div class="form-group" style="margin-bottom: 14px;">
+        <label for="city-select">Select City</label>
+        <select id="city-select" required>
+          {% for city in cities %}
+          <option value="{{ city }}">{{ city }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 14px;">
+        <label for="area-office-select">Select Area</label>
+        <select id="area-office-select" required></select>
+      </div>
+    </div>
+
+    <!-- Live Office Location Details Preview -->
+    <div id="office-details-preview" class="glass-subcard" style="margin-bottom: 18px; font-size: 0.85rem; color: var(--color-muted);"></div>
+
+    <div class="form-group">
+      <label for="dept-password">Common Department Passcode</label>
+      <input type="password" id="dept-password" placeholder="Enter common passcode (dept123)" value="dept123" required>
+    </div>
+
+    <div id="dept-error" class="form-error hidden"></div>
+    <button type="submit" class="btn btn-primary btn-block">Sign In to Department Portal</button>
+
+    <div style="text-align: center; margin-top: 12px;">
+      <a href="{{ url_for('locations_page') }}" style="font-size: 0.86rem; font-weight: 500;">View All Durg - Bhilai, Raipur &amp; Bilaspur Department Locations</a>
+    </div>
+  </form>
+
+  <!-- Panel 3: Administrator Login -->
+  <form id="admin-login-form" class="role-panel {% if active_tab != 'admin' %}hidden{% endif %}" data-panel="admin">
+    <div style="margin-bottom: 18px;">
+      <h3>Administrator Control Login</h3>
+      <p style="font-size: 0.9rem; color: var(--color-muted); margin-top: 4px;">Monitor all complaints, override AI categories if needed, and assign issues to area offices.</p>
+    </div>
+
+    <div class="form-group">
+      <label for="admin-pin">Administrator PIN</label>
+      <input type="password" id="admin-pin" placeholder="Enter admin PIN (demo: admin123)" maxlength="20" style="letter-spacing: 3px;" required>
+    </div>
+
+    <div id="admin-error" class="form-error hidden"></div>
+    <button type="submit" class="btn btn-primary btn-block">Sign In as Administrator</button>
+  </form>
+</div>
+
+<script>
+window.DEPT_OFFICES = {{ offices|tojson }};
+
+document.addEventListener('DOMContentLoaded', () => {
+  const tabs = document.querySelectorAll('.role-tab');
+  const panels = document.querySelectorAll('.role-panel');
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const role = tab.getAttribute('data-role');
+      tabs.forEach(t => t.classList.toggle('active', t === tab));
+      panels.forEach(p => p.classList.toggle('hidden', p.getAttribute('data-panel') !== role));
+    });
+  });
+
+  // Department + City + Area Office dynamic filtering
+  const deptSel = document.getElementById('dept-select');
+  const citySel = document.getElementById('city-select');
+  const areaSel = document.getElementById('area-office-select');
+  const previewEl = document.getElementById('office-details-preview');
+
+  function updateOfficeOptions() {
+    if (!deptSel || !citySel || !areaSel) return;
+    const dept = deptSel.value;
+    const city = citySel.value;
+    const matches = window.DEPT_OFFICES.filter(o => o.department === dept && o.city === city);
+
+    areaSel.innerHTML = '';
+    matches.forEach(o => {
+      const opt = document.createElement('option');
+      opt.value = o.office_id;
+      opt.textContent = o.area;
+      areaSel.appendChild(opt);
+    });
+
+    updateOfficePreview();
+  }
+
+  function updateOfficePreview() {
+    if (!areaSel || !previewEl) return;
+    const selectedId = areaSel.value;
+    const office = window.DEPT_OFFICES.find(o => o.office_id === selectedId);
+    if (!office) {
+      previewEl.textContent = 'No office selected.';
+      return;
+    }
+    previewEl.innerHTML = `
+      <div style="font-weight: 600; color: var(--color-text); margin-bottom: 4px;">${office.office_name} (<code>${office.office_id}</code>)</div>
+      <div><strong>Address:</strong> ${office.address}</div>
+      <div style="margin-top: 2px;"><strong>Contact:</strong> ${office.contact} &middot; <strong>Email:</strong> ${office.email}</div>
+    `;
+  }
+
+  if (deptSel && citySel && areaSel) {
+    deptSel.addEventListener('change', updateOfficeOptions);
+    citySel.addEventListener('change', updateOfficeOptions);
+    areaSel.addEventListener('change', updateOfficePreview);
+    updateOfficeOptions();
+  }
+
+  async function postAuth(url, payload, errEl, btn) {
+    errEl.classList.add('hidden');
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Signing in...';
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.success) {
+        errEl.textContent = data.error || 'Authentication failed';
+        errEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = origText;
+        return;
+      }
+      window.location.href = data.redirect || '/';
+    } catch (e) {
+      errEl.textContent = 'Server connection error. Please try again.';
+      errEl.classList.remove('hidden');
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  }
+
+  document.getElementById('citizen-login-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    postAuth('/api/auth/citizen', {
+      name: document.getElementById('citizen-name').value.trim(),
+      mobile: document.getElementById('citizen-mobile').value.trim()
+    }, document.getElementById('citizen-error'), e.target.querySelector('button[type="submit"]'));
+  });
+
+  document.getElementById('department-login-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    postAuth('/api/auth/department', {
+      office_id: document.getElementById('area-office-select').value,
+      department: document.getElementById('dept-select').value,
+      city: document.getElementById('city-select').value,
+      password: document.getElementById('dept-password').value.trim()
+    }, document.getElementById('dept-error'), e.target.querySelector('button[type="submit"]'));
+  });
+
+  document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    postAuth('/api/auth/admin', {
+      pin: document.getElementById('admin-pin').value.trim()
+    }, document.getElementById('admin-error'), e.target.querySelector('button[type="submit"]'));
+  });
+});
+</script>
+{% endblock %}

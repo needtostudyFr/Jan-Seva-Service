@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}{{ current_user.office_name }} — Department Action Portal{% endblock %}
+
+{% block content %}
+<div class="hero" style="padding-bottom: 16px;">
+  <h2>{{ current_user.office_name }}</h2>
+  <p>{{ current_user.department }} &middot; <strong>{{ current_user.city }}</strong> &mdash; {{ current_user.area }} (<code>{{ current_user.office_id }}</code>)</p>
+  {% if current_user.office_address %}
+  <div class="glass-subcard" style="max-width: 720px; margin: 12px auto 0 auto; font-size: 0.86rem; color: var(--color-muted); text-align: left;">
+    <div><strong>Office Address:</strong> {{ current_user.office_address }}</div>
+    <div><strong>Contact:</strong> {{ current_user.office_contact }} &middot; <strong>Email:</strong> {{ current_user.office_email }}</div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Stats -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <span class="stat-value">{{ stats.total }}</span>
+    <span class="stat-label">Assigned Issues</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" style="color: var(--color-accent);">{{ stats.pending }}</span>
+    <span class="stat-label">Action Pending</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" style="color: var(--color-primary);">{{ stats.in_progress }}</span>
+    <span class="stat-label">In Progress</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" style="color: var(--color-secondary);">{{ stats.resolved }}</span>
+    <span class="stat-label">Resolved</span>
+  </div>
+</div>
+
+<!-- Scope Switcher -->
+<div class="card" style="margin-bottom: 20px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+  <span style="font-weight: 600; font-size: 0.95rem;">Complaint Scope</span>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <a href="{{ url_for('department_page', scope='office') }}" class="btn {% if scope != 'dept' %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 8px 16px; min-height: 38px; font-size: 0.88rem;">My Area Office ({{ current_user.area }})</a>
+    <a href="{{ url_for('department_page', scope='dept') }}" class="btn {% if scope == 'dept' %}btn-primary{% else %}btn-secondary{% endif %}" style="padding: 8px 16px; min-height: 38px; font-size: 0.88rem;">All {{ current_user.department }}</a>
+  </div>
+</div>
+
+<!-- Department Complaints List -->
+<div style="display: flex; flex-direction: column; gap: 16px;">
+  {% for c in complaints %}
+  <div class="card" style="border-left: 4px solid var(--color-primary);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
+      <div>
+        <a href="{{ url_for('track_page', id=c.id) }}" style="font-family: var(--font-heading); font-weight: 700; font-size: 1.15rem;">{{ c.id }}</a>
+        <span class="badge" style="background: var(--color-primary); margin-left: 8px;">{{ c.category }}</span>
+        <div style="font-size: 0.82rem; color: var(--color-muted); margin-top: 4px;">
+          Area: <strong>{{ c.assigned_area or 'General' }}</strong> ({{ c.assigned_office_id or 'unassigned' }}) &middot; Reported by {{ c.citizen_name or 'Citizen' }}{% if c.citizen_mobile %} ({{ c.citizen_mobile }}){% endif %}
+        </div>
+      </div>
+
+      <span class="badge" style="background: {% if c.status == 'Resolved' %}var(--color-secondary){% elif c.status == 'Submitted' %}#6366f1{% else %}var(--color-accent){% endif %};">{{ c.status }}</span>
+    </div>
+
+    {% if c.photo %}
+    <div style="margin-top: 12px;">
+      <img src="{{ c.photo }}" alt="Complaint evidence" style="max-height: 180px; border-radius: var(--radius-md); object-fit: cover; border: 1px solid var(--glass-border);">
+    </div>
+    {% endif %}
+
+    <p style="margin: 12px 0; font-size: 0.96rem;">{{ c.description }}</p>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.85rem; color: var(--color-muted); margin-bottom: 14px;">
+      <span class="meta-item">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+        <span>{{ c.address or 'Unknown location' }}</span>
+      </span>
+      <span class="meta-item">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span>{{ c.submitted_at[:16].replace('T', ' ') }}</span>
+      </span>
+    </div>
+
+    <!-- Action Stage Updater -->
+    <div class="glass-subcard dept-action-row" data-id="{{ c.id }}" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+      <select class="dept-stage-select" style="flex: 1; min-width: 170px; min-height: 40px;">
+        <option value="Submitted" {% if c.status == 'Submitted' %}selected{% endif %}>Submitted</option>
+        <option value="Assigned" {% if c.status == 'Assigned' %}selected{% endif %}>Assigned</option>
+        <option value="Under Review" {% if c.status == 'Under Review' %}selected{% endif %}>Under Review</option>
+        <option value="In Progress" {% if c.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+        <option value="Resolved" {% if c.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+        <option value="Closed" {% if c.status == 'Closed' %}selected{% endif %}>Closed</option>
+      </select>
+      <input type="text" class="dept-note-input" placeholder="Action / field progress note..." value="{{ c.action_note or '' }}" style="flex: 2; min-width: 200px; min-height: 40px;">
+      <button type="button" class="btn btn-primary dept-save-btn" style="padding: 8px 18px; min-height: 40px;">Update Stage</button>
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="text-align: center; color: var(--color-muted); padding: 36px;">
+    No complaints currently assigned to this office.
+  </div>
+  {% endfor %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.dept-save-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const row = btn.closest('.dept-action-row');
+      const cid = row.getAttribute('data-id');
+      const status = row.querySelector('.dept-stage-select').value;
+      const note = row.querySelector('.dept-note-input').value.trim();
+
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        const resp = await fetch('/api/department/update-status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: cid, status, note })
+        });
+        const data = await resp.json();
+        if (resp.ok && data.success) {
+          showToast(`Updated ${cid} to "${status}"`, 'success');
+          setTimeout(() => window.location.reload(), 650);
+        } else {
+          showToast(data.error || 'Update failed', 'error');
+        }
+      } catch (err) {
+        showToast('Server error updating stage', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    });
+  });
+});
+</script>
+{% endblock %}
