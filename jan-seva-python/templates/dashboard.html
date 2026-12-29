@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Public Complaint Dashboard — Jan Seva Portal{% endblock %}
+
+{% block content %}
+<div class="hero" style="padding-bottom: 16px;">
+  <h2>Public Complaint Dashboard</h2>
+  <p>Live status feed of all registered public complaints and assigned area offices.</p>
+</div>
+
+<!-- Stats -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <span class="stat-value">{{ stats.total }}</span>
+    <span class="stat-label">Total Reported</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" style="color: var(--color-accent);">{{ stats.pending }}</span>
+    <span class="stat-label">In Progress / Pending</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" style="color: var(--color-secondary);">{{ stats.resolved }}</span>
+    <span class="stat-label">Resolved</span>
+  </div>
+</div>
+
+<!-- Filter controls -->
+<div class="card" style="margin-bottom: 24px; padding: 16px;">
+  <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+    <select id="filter-category" style="flex: 1; min-width: 180px;">
+      <option value="All">All Categories</option>
+      <option value="Road & Potholes">Road &amp; Potholes</option>
+      <option value="Drinking Water">Drinking Water</option>
+      <option value="Drain & Gutter">Drain &amp; Gutter</option>
+      <option value="Sanitation">Sanitation</option>
+      <option value="Street Light">Street Light</option>
+      <option value="Encroachment">Encroachment</option>
+    </select>
+
+    <select id="filter-status" style="flex: 1; min-width: 180px;">
+      <option value="All">All Statuses</option>
+      <option value="Submitted">Submitted</option>
+      <option value="Assigned">Assigned</option>
+      <option value="Under Review">Under Review</option>
+      <option value="In Progress">In Progress</option>
+      <option value="Resolved">Resolved</option>
+      <option value="Closed">Closed</option>
+    </select>
+
+    <input type="text" id="search-id" placeholder="Search by ID..." style="flex: 1; min-width: 180px;">
+  </div>
+</div>
+
+<!-- Complaints Feed Grid -->
+<div style="display: flex; flex-direction: column; gap: 16px;" id="dashboard-list">
+  {% for c in complaints %}
+  <div class="card complaint-item-card" data-category="{{ c.category }}" data-status="{{ c.status }}" data-id="{{ c.id }}">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+      <div>
+        <a href="{{ url_for('track_page', id=c.id) }}" style="font-family: var(--font-heading); font-weight: 700; font-size: 1.15rem;">{{ c.id }}</a>
+        <span class="badge" style="background: var(--color-primary); margin-left: 8px;">{{ c.category }}</span>
+        <div style="font-size: 0.8rem; color: var(--color-muted); margin-top: 4px;">
+          {{ c.assigned_dept or 'General Civic Cell' }}{% if c.assigned_area %} &middot; {{ c.assigned_area }}{% endif %}
+        </div>
+      </div>
+      <span class="badge" style="background: {% if c.status == 'Resolved' %}var(--color-secondary){% elif c.status == 'Submitted' %}#6366f1{% else %}var(--color-accent){% endif %}; font-size: 0.85rem;">{{ c.status }}</span>
+    </div>
+
+    {% if c.photo %}
+    <div style="margin-top: 10px;">
+      <img src="{{ c.photo }}" alt="Complaint photo" style="max-height: 160px; border-radius: var(--radius-md); object-fit: cover; border: 1px solid var(--glass-border);">
+    </div>
+    {% endif %}
+
+    <p style="margin: 10px 0; color: var(--color-text);">{{ c.description }}</p>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.85rem; color: var(--color-muted);">
+      <span class="meta-item">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+        <span>{{ c.address or 'Unknown location' }}</span>
+      </span>
+      <span class="meta-item">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span>Submitted: {{ c.submitted_at[:10] }}</span>
+      </span>
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="text-align: center; color: var(--color-muted); padding: 32px;">
+    No public complaints recorded yet.
+  </div>
+  {% endfor %}
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const catSel = document.getElementById('filter-category');
+    const statSel = document.getElementById('filter-status');
+    const searchInp = document.getElementById('search-id');
+    const items = document.querySelectorAll('.complaint-item-card');
+
+    function applyFilters() {
+      const cat = catSel.value;
+      const stat = statSel.value;
+      const q = searchInp.value.toUpperCase().trim();
+
+      items.forEach(item => {
+        const itemCat = item.getAttribute('data-category');
+        const itemStat = item.getAttribute('data-status');
+        const itemId = item.getAttribute('data-id');
+
+        const catMatch = (cat === 'All' || itemCat === cat);
+        const statMatch = (stat === 'All' || itemStat === stat);
+        const idMatch = (!q || itemId.includes(q));
+
+        if (catMatch && statMatch && idMatch) {
+          item.classList.remove('hidden');
+        } else {
+          item.classList.add('hidden');
+        }
+      });
+    }
+
+    if (catSel) catSel.addEventListener('change', applyFilters);
+    if (statSel) statSel.addEventListener('change', applyFilters);
+    if (searchInp) searchInp.addEventListener('input', applyFilters);
+  });
+</script>
+{% endblock %}

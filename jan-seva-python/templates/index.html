@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Jan Seva &amp; Public Complaint Portal — Home{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Empowering Citizens, Simplifying Services</h1>
+  <p>Welcome, <strong>{{ current_user.name }}</strong>. Submit civic grievances with AI routing or open official government services.</p>
+</section>
+
+<!-- Live Complaint Statistics Bar -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <span class="stat-value" id="stat-total">{{ stats.total }}</span>
+    <span class="stat-label">Total Complaints</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" id="stat-resolved" style="color: var(--color-secondary);">{{ stats.resolved }}</span>
+    <span class="stat-label">Resolved Issues</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" id="stat-pending" style="color: var(--color-accent);">{{ stats.pending }}</span>
+    <span class="stat-label">Pending Action</span>
+  </div>
+</div>
+
+<!-- Primary Modules Selection -->
+<div class="module-grid">
+  <div class="module-card">
+    <div>
+      <div class="icon-badge" aria-hidden="true">
+        <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+          <polyline points="10 9 9 9 8 9"/>
+        </svg>
+      </div>
+      <h2>Public Complaint</h2>
+      <p>Report civic infrastructure issues (potholes, water leaks, drains, garbage, streetlights, encroachments) with trained image &amp; NLP models, GPS auto-detect, and live tracking.</p>
+    </div>
+    <a href="{{ url_for('complaint_page') }}" class="btn btn-primary btn-block">File a Complaint</a>
+  </div>
+
+  <div class="module-card">
+    <div>
+      <div class="icon-badge secondary" aria-hidden="true">
+        <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18"/>
+          <path d="M5 21V7l7-4 7 4v14"/>
+          <path d="M9 21v-6h6v6"/>
+        </svg>
+      </div>
+      <h2>Jan Seva</h2>
+      <p>Instant access to 11 essential official government services including Aadhaar Card, PAN Card, Voter ID, Passport, Certificates, and DigiLocker.</p>
+    </div>
+    <a href="{{ url_for('janseva_page') }}" class="btn btn-primary btn-block">Explore Services</a>
+  </div>
+</div>
+{% endblock %}

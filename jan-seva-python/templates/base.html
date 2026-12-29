@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- Key meta tag for phone screen auto-adjustment -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>{% block title %}Jan Seva &amp; Public Complaint Portal{% endblock %}</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Main Responsive Glassmorphism CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  <!-- Responsive Glassmorphism Navigation Header -->
+  <nav id="navbar">
+    <div class="nav-container">
+      <a href="{{ url_for('home') if current_user else url_for('login_page') }}" class="nav-brand" title="Jan Seva Portal">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18"/>
+            <path d="M5 21V7l7-4 7 4v14"/>
+            <path d="M9 21v-6h6v6"/>
+            <path d="M9 10h.01"/>
+            <path d="M15 10h.01"/>
+          </svg>
+        </span>
+        <span>Jan Seva Portal</span>
+      </a>
+
+      {% if current_user %}
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle navigation menu">
+        <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+      <ul class="nav-links" id="nav-links">
+        {% if current_user.role == 'citizen' %}
+          <li><a href="{{ url_for('home') }}" class="{% if request.endpoint == 'home' %}active{% endif %}">Home</a></li>
+          <li><a href="{{ url_for('complaint_page') }}" class="{% if request.endpoint == 'complaint_page' %}active{% endif %}">File Complaint</a></li>
+          <li><a href="{{ url_for('track_page') }}" class="{% if request.endpoint == 'track_page' %}active{% endif %}">Track</a></li>
+          <li><a href="{{ url_for('janseva_page') }}" class="{% if request.endpoint == 'janseva_page' %}active{% endif %}">Jan Seva</a></li>
+          <li><a href="{{ url_for('locations_page') }}" class="{% if request.endpoint == 'locations_page' %}active{% endif %}">Dept Locations</a></li>
+          <li><a href="{{ url_for('dashboard_page') }}" class="{% if request.endpoint == 'dashboard_page' %}active{% endif %}">Dashboard</a></li>
+        {% elif current_user.role == 'department' %}
+          <li><a href="{{ url_for('department_page') }}" class="{% if request.endpoint == 'department_page' %}active{% endif %}">Office Action Panel</a></li>
+          <li><a href="{{ url_for('locations_page') }}" class="{% if request.endpoint == 'locations_page' %}active{% endif %}">Dept Locations</a></li>
+          <li><a href="{{ url_for('track_page') }}" class="{% if request.endpoint == 'track_page' %}active{% endif %}">Track</a></li>
+          <li><a href="{{ url_for('dashboard_page') }}" class="{% if request.endpoint == 'dashboard_page' %}active{% endif %}">Public Feed</a></li>
+        {% elif current_user.role == 'admin' %}
+          <li><a href="{{ url_for('admin_page') }}" class="{% if request.endpoint == 'admin_page' %}active{% endif %}">Admin Control</a></li>
+          <li><a href="{{ url_for('complaint_page') }}" class="{% if request.endpoint == 'complaint_page' %}active{% endif %}">File Complaint</a></li>
+          <li><a href="{{ url_for('locations_page') }}" class="{% if request.endpoint == 'locations_page' %}active{% endif %}">Dept Locations</a></li>
+          <li><a href="{{ url_for('track_page') }}" class="{% if request.endpoint == 'track_page' %}active{% endif %}">Track</a></li>
+          <li><a href="{{ url_for('janseva_page') }}" class="{% if request.endpoint == 'janseva_page' %}active{% endif %}">Jan Seva</a></li>
+          <li><a href="{{ url_for('dashboard_page') }}" class="{% if request.endpoint == 'dashboard_page' %}active{% endif %}">Dashboard</a></li>
+        {% endif %}
+        <li class="nav-user-group">
+          <span class="user-pill" title="{{ current_user.role|title }}">
+            {% if current_user.role == 'department' %}
+              {{ current_user.office_id }}
+            {% elif current_user.role == 'admin' %}
+              Admin
+            {% else %}
+              {{ current_user.name }}
+            {% endif %}
+          </span>
+          <a href="{{ url_for('logout') }}" class="nav-admin-link">Sign Out</a>
+        </li>
+      </ul>
+      {% else %}
+      <ul class="nav-links" id="nav-links" style="display: flex;">
+        <li><a href="{{ url_for('login_page', tab='citizen') }}" class="{% if request.endpoint == 'login_page' and request.args.get('tab', 'citizen') == 'citizen' %}active{% endif %}">Citizen</a></li>
+        <li><a href="{{ url_for('login_page', tab='department') }}" class="{% if request.endpoint == 'login_page' and request.args.get('tab') == 'department' %}active{% endif %}">Department</a></li>
+        <li><a href="{{ url_for('locations_page') }}" class="{% if request.endpoint == 'locations_page' %}active{% endif %}">Dept Locations</a></li>
+        <li><a href="{{ url_for('login_page', tab='admin') }}" class="nav-admin-link {% if request.endpoint == 'login_page' and request.args.get('tab') == 'admin' %}active{% endif %}">Admin Login</a></li>
+      </ul>
+      {% endif %}
+    </div>
+  </nav>
+
+  <!-- Main View Container -->
+  <main class="main-layout">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- Base Client-side JavaScript -->
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+
+</body>
+</html>

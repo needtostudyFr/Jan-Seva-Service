@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Control Dashboard — Jan Seva Portal{% endblock %}
+
+{% block content %}
+<div class="hero" style="padding-bottom: 16px;">
+  <h2 class="inline-label" style="justify-content: center;">
+    <svg class="icon-lg" style="color: var(--color-primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+    </svg>
+    <span>Admin Control Dashboard</span>
+  </h2>
+  <p>Monitor all registered complaints, verify or override AI categories, and assign issues to area department offices.</p>
+</div>
+
+<!-- Admin Stats Grid -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <span class="stat-value">{{ stats.total }}</span>
+    <span class="stat-label">Total Registered</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" style="color: var(--color-accent);">{{ stats.pending }}</span>
+    <span class="stat-label">Pending</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" style="color: var(--color-secondary);">{{ stats.resolved }}</span>
+    <span class="stat-label">Resolved</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-value" style="color: var(--color-primary);">{{ stats.categories_count }}</span>
+    <span class="stat-label">Active Categories</span>
+  </div>
+</div>
+
+<!-- Analytics Chart -->
+<div class="card" style="margin-bottom: 24px;">
+  <h3 class="inline-label">
+    <svg class="icon" style="color: var(--color-primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="18" y1="20" x2="18" y2="10"/>
+      <line x1="12" y1="20" x2="12" y2="4"/>
+      <line x1="6" y1="20" x2="6" y2="14"/>
+    </svg>
+    <span>Issue Categories Analytics</span>
+  </h3>
+  <div style="margin-top: 16px; width: 100%; overflow-x: auto;">
+    <canvas id="admin-chart" height="240" style="width: 100%; max-width: 700px; display: block; margin: 0 auto;"></canvas>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="card" style="margin-bottom: 20px; padding: 14px 16px;">
+  <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+    <select id="admin-filter-category" style="flex: 1; min-width: 160px;">
+      <option value="All">All Categories</option>
+      {% for cat in categories %}
+      <option value="{{ cat }}">{{ cat }}</option>
+      {% endfor %}
+    </select>
+    <select id="admin-filter-status" style="flex: 1; min-width: 160px;">
+      <option value="All">All Stages</option>
+      <option value="Submitted">Submitted</option>
+      <option value="Assigned">Assigned</option>
+      <option value="Under Review">Under Review</option>
+      <option value="In Progress">In Progress</option>
+      <option value="Resolved">Resolved</option>
+      <option value="Closed">Closed</option>
+    </select>
+    <input type="text" id="admin-search" placeholder="Search by ID, area, or citizen..." style="flex: 1.2; min-width: 180px;">
+  </div>
+</div>
+
+<!-- Manage Complaints List -->
+<h3 style="margin-bottom: 12px;">Manage &amp; Route Complaints</h3>
+<div style="display: flex; flex-direction: column; gap: 16px;" id="admin-complaints-list">
+  {% for c in complaints %}
+  <div class="card admin-complaint-card" data-id="{{ c.id }}" data-category="{{ c.category }}" data-status="{{ c.status }}" data-search="{{ (c.id + ' ' + (c.address or '') + ' ' + (c.citizen_name or '') + ' ' + (c.assigned_office_id or ''))|lower }}" style="border-left: 4px solid var(--color-primary);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
+      <div>
+        <a href="{{ url_for('track_page', id=c.id) }}" style="font-family: var(--font-heading); font-weight: 700; font-size: 1.15rem; color: var(--color-primary);">{{ c.id }}</a>
+        <span class="badge" style="background: var(--color-primary); margin-left: 8px;">{{ c.category }}</span>
+        <div style="font-size: 0.82rem; color: var(--color-muted); margin-top: 4px;">
+          Citizen: <strong>{{ c.citizen_name or 'Citizen' }}</strong>{% if c.citizen_mobile %} ({{ c.citizen_mobile }}){% endif %}
+          &middot; Office: <strong>{{ c.assigned_office_id or 'Unassigned' }}</strong> ({{ c.assigned_area or 'General' }})
+        </div>
+        {% if c.image_pred or c.text_pred %}
+        <div style="font-size: 0.78rem; color: var(--color-muted); margin-top: 2px;">
+          AI Breakdown:
+          {% if c.image_pred %}Image: {{ c.image_pred }} ({{ (c.image_conf * 100)|round|int }}%){% endif %}
+          {% if c.image_pred and c.text_pred %} | {% endif %}
+          {% if c.text_pred %}Text: {{ c.text_pred }} ({{ (c.text_conf * 100)|round|int }}%){% endif %}
+          &middot; Source: {{ c.category_source }}
+        </div>
+        {% endif %}
+      </div>
+      <span class="badge" style="background: {% if c.status == 'Resolved' %}var(--color-secondary){% elif c.status == 'Submitted' %}#6366f1{% else %}var(--color-accent){% endif %};">{{ c.status }}</span>
+    </div>
+
+    {% if c.photo %}
+    <div style="margin-top: 12px;">
+      <img src="{{ c.photo }}" alt="Complaint evidence" style="max-height: 170px; border-radius: var(--radius-md); object-fit: cover; border: 1px solid var(--glass-border);">
+    </div>
+    {% endif %}
+
+    <p style="margin: 10px 0; font-size: 0.95rem;">{{ c.description }}</p>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.84rem; color: var(--color-muted); margin-bottom: 14px;">
+      <span class="meta-item">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+        <span>{{ c.address or 'Unknown' }}</span>
+      </span>
+      <span class="meta-item">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span>{{ c.submitted_at[:16].replace('T', ' ') }}</span>
+      </span>
+    </div>
+
+    <!-- Admin Category, Area Department Office, and Action Stage Controls -->
+    <div class="glass-subcard admin-controls-grid">
+      <div>
+        <label style="font-size: 0.78rem; margin-bottom: 4px; color: var(--color-muted);">Category</label>
+        <select class="admin-category-select" style="min-height: 38px; padding: 6px 10px; font-size: 0.88rem;">
+          {% for cat in categories %}
+          <option value="{{ cat }}" {% if c.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label style="font-size: 0.78rem; margin-bottom: 4px; color: var(--color-muted);">Assign Dept &amp; Area Office</label>
+        <select class="admin-office-select" style="min-height: 38px; padding: 6px 10px; font-size: 0.88rem;">
+          {% for o in offices %}
+          <option value="{{ o.office_id }}" {% if c.assigned_office_id == o.office_id %}selected{% endif %}>{{ o.city }} &mdash; {{ o.area }} ({{ o.department }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label style="font-size: 0.78rem; margin-bottom: 4px; color: var(--color-muted);">Action Stage</label>
+        <select class="admin-status-select" style="min-height: 38px; padding: 6px 10px; font-size: 0.88rem;">
+          <option value="Submitted" {% if c.status == 'Submitted' %}selected{% endif %}>Submitted</option>
+          <option value="Assigned" {% if c.status == 'Assigned' %}selected{% endif %}>Assigned</option>
+          <option value="Under Review" {% if c.status == 'Under Review' %}selected{% endif %}>Under Review</option>
+          <option value="In Progress" {% if c.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+          <option value="Resolved" {% if c.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+          <option value="Closed" {% if c.status == 'Closed' %}selected{% endif %}>Closed</option>
+        </select>
+      </div>
+
+      <div style="display: flex; align-items: flex-end;">
+        <button type="button" class="btn btn-primary admin-save-btn" style="width: 100%; min-height: 38px; padding: 8px 14px; font-size: 0.88rem;">Save Assignment</button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<script>
+  window.ADMIN_CATEGORY_DATA = {{ stats.by_category|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}
